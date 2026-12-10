@@ -65,3 +65,12 @@ Severity: **High** breaks a core promise · **Medium** a weakness or a design ga
 - **Fix:** add `EXPECTED_HASH SHA256=<hash>` (one per architecture, x64 and arm64) and `TLS_VERIFY ON`; keep the hashes next to `IMAGEFIXIT_PDFIUM_VERSION` so a version bump without new hashes fails.
 - **Test:** change one character of the expected hash and confirm configure stops with a hash mismatch.
 - **Taught in:** module 1.2.
+
+## 8. Private keys are created readable, then locked (Low, security hygiene)
+
+- **Where:** `SigningKey::load_or_create` in [services/common/src/receipts.cpp:77-82](../ImageConverter-claude-image-pdf-conversion-research-ifg6fu/services/common/src/receipts.cpp#L77-L82); `ensure_seal` in [services/worker-daemon/main.cpp:84-89](../ImageConverter-claude-image-pdf-conversion-research-ifg6fu/services/worker-daemon/main.cpp#L84-L89).
+- **What happens:** the receipt signing key, the PDF seal (`seal.p12`) and its password file are created with `std::ofstream` (mode `0666` minus the umask), the secret is written, and only afterwards are they `chmod`ed to `0600`. Under systemd (`UMask=0027`) they are briefly `0640`; on a developer machine (umask `0022`) briefly `0644`, readable by every local user. If the process dies between the write and the `chmod`, they stay that way, and the next start reuses them. The results of `chmod` and `fs::permissions` are not checked.
+- **Why it matters:** the signing key is the one file whose leak lets someone forge receipts. The `0750` state directory limits exposure in production; it does not excuse the order.
+- **Fix:** create the file private from the start (`open(path, O_WRONLY | O_CREAT | O_EXCL, 0600)` and write through that descriptor, or `umask(077)` around creation), and check every result.
+- **Test:** remove the key, start the daemon under `umask 0022`, and assert the key file is created as `0600` (`strace -e trace=openat` shows the mode it was created with).
+- **Taught in:** module 1.3.

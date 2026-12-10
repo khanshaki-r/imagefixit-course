@@ -40,6 +40,8 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Catch2** — The C++ unit-test library the project uses. One test program (`convert_tests`) holds many `TEST_CASE`s. [1.2]
 
+**Close-on-exec (`O_CLOEXEC`)** — A mark on a file descriptor meaning "close this when the process execs another program". Without it, open files and sockets leak into children. [1.3]
+
 **CMake cache (`CMakeCache.txt`)** — The file in the build directory that remembers every setting and every library found at configure time. Change a value with `-D`; editing the default in CMakeLists.txt does not change a cached value. [1.2]
 
 **CMake** — The tool that describes how to build the C++ code (targets, libraries, flags). [0.4]
@@ -64,17 +66,31 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **DPI (dots per inch)** — A label in the file that says how many pixels go in one printed inch. It does not change any pixel. [0.2]
 
+**`dup2`** — A system call that makes one file descriptor point at the same thing as another. Used to wire a child's stdin/stdout/stderr to pipes. [1.3]
+
 **Dynamic loader (`ld-linux`, `ld.so`)** — The small program the kernel starts first for a dynamically linked program. It finds and attaches every shared library, then calls `main`. It searches RPATH, `LD_LIBRARY_PATH`, `/etc/ld.so.cache`, then `/lib` and `/usr/lib`. Not the same as a libvips "loader". [1.1]
 
 **Ed25519** — A modern digital signature algorithm. A secret key signs; anyone with the public key can verify. Used for receipts. [0.1]
 
 **ELF** — Linux's executable file format. It starts with the magic bytes `7F 45 4C 46`. Windows uses PE files, starting `4D 5A` ("MZ"). [1.1]
 
+**Environment variable** — A `NAME=value` setting carried by every process and copied to its children. The services read all their settings this way. [1.3]
+
+**`EnvironmentFile=`** — A systemd setting that loads environment variables from a file, read as root before the service drops privileges. Here `/etc/imagefixit/*.env`, mode 0600. [1.3]
+
+**EOF (end of file)** — What a reader sees when there is no more data and the writer has closed its end. The worker knows the job is complete when stdin reaches EOF. [1.3]
+
 **EXIF** — Metadata inside photos: camera, time, orientation, and often GPS location. [0.2]
 
 **Exit code** — A small number a program returns when it ends. 0 = success. `convert-worker` uses 0 ok, 1 operation failed, 2 invalid job. [0.3]
 
+**`_exit`** — Ends a process immediately, without running clean-up handlers or flushing buffers. The only safe way to end a forked child that failed to `exec`. [1.3]
+
 **Feature-test macro** — A macro the standard library defines to announce a feature, such as `__cpp_lib_source_location`. Libraries check them to decide what to declare. [1.1]
+
+**File descriptor (fd)** — A small number a process uses for an open file, pipe or socket. 0, 1 and 2 are stdin, stdout and stderr. [1.3]
+
+**File permissions (rwx, 0600, 0750)** — Read, write and execute rights for the owner, the group and everyone else, often written as three octal digits (read 4, write 2, execute 1). [1.3]
 
 **`find_package`** — The CMake command that finds a library through its CMake package file or a built-in finder and gives you a ready-made target such as `OpenSSL::Crypto`. [1.2]
 
@@ -114,7 +130,11 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Job** — One requested operation (like `image.fit`) with its parameters, inputs, status and result. [0.3]
 
+**Journal (`journalctl`)** — systemd's log store. A service's stdout and stderr land there; read them with `journalctl -u imagefixit-worker`. [1.3]
+
 **JSON** — A text format for structured data: `{"key": "value", "list": [1, 2]}`. [0.3]
+
+**Kernel** — The core of the operating system that owns memory, CPU, disks and network. Programs ask it for things through system calls. Linux is a kernel. [1.3]
 
 **`LD_LIBRARY_PATH` / `LD_PRELOAD`** — Environment variables that change where the loader looks, or force a library to load first. Powerful and dangerous, so the sandbox clears the environment and sets them itself. [1.1]
 
@@ -162,7 +182,13 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **ODR (One Definition Rule)** — In one program, every class and inline function must have exactly one definition, the same in every file. Breaking it is often not reported by the compiler. [1.1]
 
+**Orphan / zombie** — An orphan is a child whose parent died first; a zombie is a finished child its parent has not yet collected with `waitpid`. [1.3]
+
+**PID (process ID)** — The number that identifies a running process. Every process also has a parent PID. [1.3]
+
 **pimpl ("pointer to implementation")** — A class that holds only a pointer to a hidden struct, so its fields can change without breaking callers. `convert::Image` uses it. [1.1; in depth 1.5]
+
+**Pipe** — A one-way channel between processes: bytes written at one end are read at the other. The daemon uses three per job. [1.3]
 
 **Pixel** — One coloured dot in an image grid. [0.2]
 
@@ -184,6 +210,8 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **`prlimit`** — A Linux command that sets resource limits (memory, CPU seconds, file size, processes) on the program it starts. [0.3]
 
+**Process** — A running instance of a program, with its own memory, open files and PID. [1.3]
+
 **Receipt** — A signed, hash-chained statement: a job's input and output fingerprints and when the inputs were wiped. [0.1]
 
 **Reproducible build** — The same source gives the same binary on any machine, at any time. Needs pinned tools, pinned dependency versions and verified downloads. [1.2]
@@ -195,6 +223,10 @@ Every technical word in the course, in plain language. The module where it is fi
 **Sandbox** — A restricted environment where a program can do very little harm. [0.1]
 
 **Server Mode** — Processing on the ImageFixIt server, in the sandbox, in RAM. [0.1]
+
+**Signal (SIGTERM, SIGINT, SIGKILL)** — A short message from the kernel to a process, usually "stop". SIGTERM and SIGINT can be caught for a clean stop; SIGKILL cannot. [1.3]
+
+**Signal handler** — A function the kernel runs when a signal arrives, interrupting whatever the program was doing. It must do almost nothing; the daemon's only sets a flag. [1.3]
 
 **Source code** — The text people write (`.cpp`, `.hpp`). [1.1]
 
@@ -210,6 +242,10 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Symbol** — A name the linker works with: a function or global variable, in its mangled form. [1.1]
 
+**System call** — A request from a program to the kernel: open a file, start a process, send bytes. [1.3]
+
+**systemd** — Ubuntu's PID 1: starts services at boot, runs them as a chosen user, restarts them after crashes, collects their logs and confines them. [1.3]
+
 **Target (CMake)** — One thing CMake builds or knows about: a library or a program. Requirements are attached to targets and flow along `target_link_libraries`. [1.2]
 
 **tmpfs** — A filesystem that lives in RAM. Nothing is written to disk; a reboot empties it. [0.1]
@@ -218,8 +254,16 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Trigger (SQL)** — Code the database runs automatically when a row changes. Here it sends `NOTIFY` when a job becomes `queued`. [0.3]
 
+**Umask** — Permission bits always removed from newly created files. `UMask=0027` turns a requested 0666 into 0640. [1.3]
+
 **Undefined reference** — The linker's error: something was declared (promised) but no object file or library defines it, or its mangled name differs. [1.1]
 
 **Usage requirements (PUBLIC / PRIVATE / INTERFACE)** — What a target needs and what its users also need. PRIVATE: only me. PUBLIC: me and my users. INTERFACE: only my users. A static library's PRIVATE libraries still reach the final link. [1.2]
+
+**User (Linux) / service user** — Every process runs as a user, and files check that user. Both services run as `imagefixit`, which nobody can log in as. [1.3]
+
+**`volatile std::sig_atomic_t`** — The variable type a signal handler may safely write. `volatile` makes the main loop re-read it from memory every time. [1.3]
+
+**`waitpid`** — Waits for a child to end and reports how: a normal exit with a code (`WIFEXITED`, `WEXITSTATUS`) or a killing signal (`WIFSIGNALED`, `WTERMSIG`). [1.3]
 
 **Web Worker** — A background thread in the browser, so heavy work does not freeze the page. [0.1]

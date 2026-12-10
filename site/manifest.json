@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T13:34:27.060Z",
+ "generated": "2026-12-10T13:44:25.866Z",
  "phases": [
   {
    "num": 0,
@@ -70,8 +70,11 @@
     {
      "num": "1.3",
      "title": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
-     "path": null,
-     "written": false
+     "path": "phase-1-foundations/1.3-linux-basics.md",
+     "written": true,
+     "words": 6984,
+     "oneLine": "Every safety promise ImageFixIt makes is really a Linux feature doing its job: a process per job, pipes to pass the job in and the result out, an exit code to say how it went, signals to stop things, environment variables to configure them, and users and permissions to decide who can touch which file. This module teaches those six ideas from zero, each one shown in the project's code.",
+     "questions": 10
     },
     {
      "num": "1.4",
@@ -399,13 +402,17 @@
   {
    "title": "The PDFium download is not verified",
    "severity": "Medium"
+  },
+  {
+   "title": "Private keys are created readable, then locked",
+   "severity": "Low"
   }
  ],
  "stats": {
   "modules": 45,
-  "written": 6,
-  "questions": 55,
-  "glossary": 111,
-  "bugs": 7
+  "written": 7,
+  "questions": 65,
+  "glossary": 133,
+  "bugs": 8
  }
 }

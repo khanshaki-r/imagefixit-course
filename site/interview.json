@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T13:34:27.060Z",
+ "generated": "2026-12-10T13:44:25.866Z",
  "questions": [
   {
    "id": "0.1-1",
@@ -550,6 +550,106 @@
    "level": "Architect",
    "q": "How would you make this build reproducible for CI?",
    "a": "Build in a pinned container image (the repo's `Dockerfile.dev` is the start; pin the image digest and apt package versions). Hash every download. Use the presets in CI exactly as developers do. Record the compiler version and `compile_commands.json` as build artefacts. Cache `_deps` and use ccache for speed. Then two builds of the same commit should produce the same binaries, which you can check by comparing hashes."
+  },
+  {
+   "id": "1.3-1",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What is the difference between a program and a process?",
+   "a": "A program is a file on disk; a process is a running instance of it, with its own memory, open files and PID. In ImageFixIt the `convert-worker` program is started as a new process for every job, so a crash or exploit dies with that one process."
+  },
+  {
+   "id": "1.3-2",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "What are stdin, stdout and stderr, and how does ImageFixIt use them?",
+   "a": "They are the three standard streams, file descriptors 0, 1 and 2. The daemon writes the job JSON into the worker's stdin, reads exactly one result JSON from its stdout, and collects stderr separately for warnings. The daemon's own logs go to stderr, which systemd captures in the journal. Keeping data on stdout and messages on stderr is what stops a libvips warning from corrupting the result."
+  },
+  {
+   "id": "1.3-3",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 3,
+   "level": "Junior",
+   "q": "What does an exit code of 0 mean? What codes does your worker use?",
+   "a": "0 means success. `convert-worker` returns 0 when the job succeeded, 1 when the job was valid but the operation failed, and 2 when the job document itself was invalid. The daemon also sees 127 if the program could not be started at all, and it treats a SIGKILL (or 137, which is 128+9) as the time limit firing."
+  },
+  {
+   "id": "1.3-4",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "What happens when you run `systemctl stop imagefixit-worker`?",
+   "a": "systemd sends SIGTERM to the daemon only, because of `KillMode=mixed`. The daemon's handler just sets a `volatile sig_atomic_t` flag. The main loop, which waits at most 2 seconds at a time, sees it, finishes the current job (writing its receipt), and exits with 0. If it is still running after `TimeoutStopSec=120`, systemd sends SIGKILL to everything in the service. `--die-with-parent` guarantees no sandboxed worker survives the daemon."
+  },
+  {
+   "id": "1.3-5",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 5,
+   "level": "Mid",
+   "q": "Why does the signal handler only set a flag?",
+   "a": "A handler runs in the middle of whatever the program was doing, maybe inside `malloc` or a write, so it may only call async-signal-safe functions. Setting a `volatile std::sig_atomic_t` is guaranteed safe. `volatile` stops the compiler from caching the value in a register. The real shutdown work then happens in normal code. The alternatives are a self-pipe or `signalfd`."
+  },
+  {
+   "id": "1.3-6",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 6,
+   "level": "Mid",
+   "q": "How does a configuration value reach the sandboxed worker, and how is the database password kept out?",
+   "a": "systemd loads `/etc/imagefixit/worker.env` (root-only, 0600) into the daemon's environment. Children inherit a copy, so `run-sandboxed.sh` reads `IFX_TIMEOUT_S`, `IFX_MEM_MB` and `IFX_RO_BIND`, which the daemon even adds itself with `setenv`. The environment also contains `DATABASE_URL` with the password, so `bwrap --clearenv` wipes everything at the sandbox door and sets only `HOME`, `PATH`, `LD_LIBRARY_PATH` and the libvips settings."
+  },
+  {
+   "id": "1.3-7",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 7,
+   "level": "Senior",
+   "q": "What permissions protect the secrets, and is there a weakness?",
+   "a": "The env files are `0600 root`, read by systemd before it drops privileges. The state directory is `0750 imagefixit`; the receipt key and seal are `0600`; `UMask=0027` keeps everything the services create away from \"others\". The weakness: the key and seal are created with `ofstream`, written, and only then `chmod`ed to 0600. So for a moment, or for ever if the process dies in between, they have the umask's permissions, which is 0644 on a typical developer machine. I'd create them with `open(..., O_CREAT|O_EXCL, 0600)` and check the result."
+  },
+  {
+   "id": "1.3-8",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 8,
+   "level": "Senior",
+   "q": "How can the daemon tell a timeout from a crash?",
+   "a": "`waitpid` reports either a normal exit with a number or death by a signal. The time limit is `timeout -s KILL`, which the shell `exec`s into, so a timeout shows as SIGKILL, or as 137 if a shell reports it. The daemon maps that to `sandbox_timeout` and everything else without valid JSON to `worker_crashed`. The subtle case: the CPU limit from `prlimit --cpu` kills with SIGXCPU, so a job using both libvips threads could hit 120 CPU-seconds before the 90-second wall clock and be reported as a crash. I'd add a test for exactly that."
+  },
+  {
+   "id": "1.3-9",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 9,
+   "level": "Senior",
+   "q": "What is inherited across fork and exec, and why does it matter for a sandbox?",
+   "a": "Memory is copied at fork and replaced at exec. The environment and every open file descriptor without close-on-exec survive both. The child here closes only its own pipe ends. If the daemon's PostgreSQL socket weren't close-on-exec, the sandboxed worker would hold a connected socket that ignores the network namespace. libpq marks its sockets close-on-exec, so it's probably fine, but I'd make it certain with `close_range(3, ~0U, 0)` before exec and verify with `/proc/<pid>/fd`."
+  },
+  {
+   "id": "1.3-10",
+   "module": "1.3",
+   "moduleTitle": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+   "path": "phase-1-foundations/1.3-linux-basics.md",
+   "n": 10,
+   "level": "Architect",
+   "q": "Walk me through the layers that contain a malicious PDF, from the outside in.",
+   "a": "systemd runs the daemon as an unprivileged user with a read-only filesystem, loopback-only network, a 5 GB memory cgroup and a task limit. The job's files sit on a tmpfs mounted `noexec,nosuid,nodev`. Each job is a separate process connected only by pipes, so the daemon learns the outcome from stdout and the exit status, never by sharing memory. bubblewrap gives the worker new namespaces, an empty environment and read-only system folders, with `/work` the only writable place. `prlimit` caps address space, CPU, file size, open files and processes, and `timeout` delivers an uncatchable SIGKILL. Each layer is an ordinary Linux feature, and each still holds if another one fails. The weak spots I'd name are the fail-open `IFX_SANDBOX` default and the missing seccomp filter, which the plan promised."
   }
  ]
 }
