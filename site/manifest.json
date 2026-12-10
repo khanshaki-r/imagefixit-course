@@ -1,0 +1,404 @@
+{
+ "generated": "2026-12-10T13:08:08.129Z",
+ "phases": [
+  {
+   "num": 0,
+   "title": "The big picture",
+   "note": "start here, zero knowledge assumed",
+   "modules": [
+    {
+     "num": "0.1",
+     "title": "What ImageFixIt is, and the cast of characters",
+     "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+     "written": true,
+     "words": 3519,
+     "oneLine": "ImageFixIt is a website that resizes, compresses and converts images and PDFs to exact rules, and it is built so your file is either never uploaded at all, or is processed in a sealed room in memory and then provably destroyed.",
+     "questions": 8
+    },
+    {
+     "num": "0.2",
+     "title": "Bytes, files, images and PDFs from zero",
+     "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+     "written": true,
+     "words": 4363,
+     "oneLine": "Every file is just a long list of numbers from 0 to 255. An image is a grid of coloured dots squeezed into those numbers, a PDF is a little tree of objects written mostly as text, and the first few numbers of a file, not its name, tell you what it really is.",
+     "questions": 9
+    },
+    {
+     "num": "0.3",
+     "title": "The end-to-end journey of one photo (the most important module)",
+     "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+     "written": true,
+     "words": 5703,
+     "oneLine": "In Local Mode the photo is decoded, resized and re-encoded inside the browser and never leaves it; in Server Mode it goes browser → Caddy → API → RAM folder, a database row wakes the worker daemon, which runs a sandboxed convert-worker, records the result, signs a receipt, and the browser downloads the output once before everything is wiped.",
+     "questions": 10
+    },
+    {
+     "num": "0.4",
+     "title": "The repository map: every folder and why it exists",
+     "path": "phase-0-big-picture/0.4-repository-map.md",
+     "written": true,
+     "words": 3355,
+     "oneLine": "The project is one library (libconvert, the engine) wrapped by several small programs (the worker, the CLI, the daemon, the API), plus a web app, an SDK, SQL migrations, a sandbox script, tests and docs. Knowing which piece owns which job lets you find any line of code in seconds.",
+     "questions": 8
+    }
+   ]
+  },
+  {
+   "num": 1,
+   "title": "Foundations you need to read this code",
+   "note": "",
+   "modules": [
+    {
+     "num": "1.1",
+     "title": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+     "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+     "written": true,
+     "words": 7772,
+     "oneLine": "Your .cpp text files are turned into a running program in five steps: the preprocessor pastes files together, the compiler translates each file into machine code on its own, the linker joins those pieces and the libraries into one program file, the loader brings in the shared libraries when the program starts, and finally main() runs. Almost every confusing build error is one of these steps failing, and knowing *which step* fixes it in minutes.",
+     "questions": 10
+    },
+    {
+     "num": "1.2",
+     "title": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "1.3",
+     "title": "Linux basics for this project: processes, files, stdin/stdout, exit codes, signals",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "1.4",
+     "title": "Memory from zero: stack, heap, ownership, RAII, leaks, use-after-free",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "1.5",
+     "title": "Modern C++ used here: std::expected, optional, span, shared_ptr, pimpl, lambdas, call_once",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 2,
+   "title": "The engine",
+   "note": "`libconvert`",
+   "modules": [
+    {
+     "num": "2.1",
+     "title": "Errors and limits: Result<T>, stable error codes, decompression bombs",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.2",
+     "title": "Images with libvips: lazy pipelines, probe vs open, fit modes, EXIF orientation, colour",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.3",
+     "title": "Encoding and the exact-file-size search: binary search, pad_jpeg, DPI tags, metadata stripping",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.4",
+     "title": "Presets: data-driven design and the \"why was my photo rejected\" checklist",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.5",
+     "title": "PDF internals, QPDF and PDFium: object trees, sanitising, encryption, thread safety",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.6",
+     "title": "OCR, Smart Compress (MS-SSIM) and writing a ZIP file by hand",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.7",
+     "title": "Digital signatures in PDFs: PAdES, CMS, ByteRange placeholders",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "2.8",
+     "title": "The job contract: one JSON in, one JSON out, and the table of handlers",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 3,
+   "title": "Isolation and security",
+   "note": "",
+   "modules": [
+    {
+     "num": "3.1",
+     "title": "Why untrusted files are parsed in a separate process",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "3.2",
+     "title": "Running a child process: pipe, fork, exec, poll, waitpid, and the deadlock it avoids",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "3.3",
+     "title": "The sandbox: namespaces, bubblewrap, prlimit, timeout, seccomp and cgroups",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "3.4",
+     "title": "Threat modelling the whole product: bombs, polyglots, path tricks, leaks, abuse",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 4,
+   "title": "The backend",
+   "note": "",
+   "modules": [
+    {
+     "num": "4.1",
+     "title": "HTTP and REST from zero: requests, status codes, headers, cookies",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.2",
+     "title": "PostgreSQL schema design: tables, enums, partial indexes, migrations",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.3",
+     "title": "PostgreSQL as a job queue: SKIP LOCKED, LISTEN/NOTIFY, triggers, retries",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.4",
+     "title": "The worker daemon: claim, process, finish, sweep, reap",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.5",
+     "title": "Proof of deletion: hashes, Ed25519 signatures, canonical JSON, hash chains",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.6",
+     "title": "The Drogon API: routes, sessions, quotas inside transactions, one-time downloads",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "4.7",
+     "title": "API keys, tiers, admin endpoints, HMAC webhooks and idempotency",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 5,
+   "title": "The frontend",
+   "note": "",
+   "modules": [
+    {
+     "num": "5.1",
+     "title": "The web from zero: HTML, JavaScript, TypeScript, React, Vite",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "5.2",
+     "title": "Local Mode: Canvas, Web Workers and the same algorithm in TypeScript",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "5.3",
+     "title": "Server Mode in the browser: polling, receipts verified client-side, security headers",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "5.4",
+     "title": "The SDK and OpenAPI: a product for developers",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 6,
+   "title": "Quality and delivery",
+   "note": "",
+   "modules": [
+    {
+     "num": "6.1",
+     "title": "Testing: Catch2 unit tests, hostile-input tests, Playwright privacy test, sanitizers",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "6.2",
+     "title": "Packaging: install rules, exported CMake packages, pinned dependencies, licences",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "6.3",
+     "title": "Deployment: one VM, systemd hardening, tmpfs, Caddy, TLS, DNS, Cloudflare",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "6.4",
+     "title": "Operations: logs, health checks, troubleshooting, abuse limits",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 7,
+   "title": "Architect level",
+   "note": "",
+   "modules": [
+    {
+     "num": "7.1",
+     "title": "Every design decision and its trade-off (decision records)",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "7.2",
+     "title": "Plan vs reality: what the plan promised and what the code does",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "7.3",
+     "title": "Failure modes: what happens when each part dies",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "7.4",
+     "title": "Scaling from one VM to millions of users: what breaks first",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "7.5",
+     "title": "A full code review of the project: bugs, risks and fixes",
+     "path": null,
+     "written": false
+    }
+   ]
+  },
+  {
+   "num": 8,
+   "title": "Interview mastery",
+   "note": "",
+   "modules": [
+    {
+     "num": "8.1",
+     "title": "Telling the project story: 30-second, 2-minute and 10-minute versions",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "8.2",
+     "title": "System design interview: \"Design an image conversion service\"",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "8.3",
+     "title": "The question bank: 150 questions by level, with model answers",
+     "path": null,
+     "written": false
+    },
+    {
+     "num": "8.4",
+     "title": "Mock interview: \"walk me through your code\" drills",
+     "path": null,
+     "written": false
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "path": "README.md",
+   "name": "Syllabus"
+  },
+  {
+   "path": "GLOSSARY.md",
+   "name": "Glossary (full text)"
+  },
+  {
+   "path": "BUGS_FOUND.md",
+   "name": "Bugs found in the project"
+  },
+  {
+   "path": "PROGRESS.md",
+   "name": "Progress notes"
+  }
+ ],
+ "bugs": [
+  {
+   "title": "Cancelled queued jobs are never wiped",
+   "severity": "High"
+  },
+  {
+   "title": "API and daemon link the codec libraries",
+   "severity": "Medium"
+  },
+  {
+   "title": "Download tokens compared in non-constant time",
+   "severity": "Low"
+  },
+  {
+   "title": "Dev-only CORS preflight header overwritten",
+   "severity": "Low"
+  },
+  {
+   "title": "The receipt does not cover output deletion",
+   "severity": "Medium"
+  },
+  {
+   "title": "The libpqxx `#undef` workaround is fragile",
+   "severity": "Low"
+  }
+ ],
+ "stats": {
+  "modules": 45,
+  "written": 5,
+  "questions": 45,
+  "glossary": 92,
+  "bugs": 6
+ }
+}

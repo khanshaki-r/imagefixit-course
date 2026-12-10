@@ -1,0 +1,455 @@
+{
+ "generated": "2026-12-10T13:08:08.129Z",
+ "questions": [
+  {
+   "id": "0.1-1",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What does ImageFixIt do, in two sentences?",
+   "a": "It converts, resizes and compresses images and PDFs to exact specifications, such as an exam portal's \"20 to 50 KB, 3.5 × 4.5 cm\" rule. It does the work in the user's browser when it can, and otherwise in an isolated, memory-only sandbox on the server that deletes the file and issues a signed receipt."
+  },
+  {
+   "id": "0.1-2",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "Why have two modes?",
+   "a": "A server must see the pixels to process them, so it cannot be fully private. Local Mode avoids sending the file at all. Server Mode exists for work a browser cannot do well: OCR, cryptographic signing, PDF compression, very large files."
+  },
+  {
+   "id": "0.1-3",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 3,
+   "level": "Mid",
+   "q": "Which component is allowed to read the inside of user files, and why only that one?",
+   "a": "Only `convert-worker`. File parsers are the main attack surface; a crafted image or PDF can exploit a bug in a decoder. Putting all parsing into one short-lived process, inside a sandbox with no network and strict limits, means a successful exploit gets a process that can see one job folder and dies in seconds. The API and the daemon never call the decoders on user bytes. (Follow-up an interviewer may ask: \"Do they link them?\" Honest answer: in this build, yes, through `libconvert`. Splitting the library so they don't would be the stricter design. See module 0.4.)"
+  },
+  {
+   "id": "0.1-4",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "Why \"wrap open-source libraries\" instead of writing your own image code?",
+   "a": "Image and PDF formats are enormous and full of edge cases; libraries like libvips and PDFium represent years of work and are continuously fuzz-tested. The product's value is the safe, exact and private layer around them: one error model, resource limits, presets, the sandbox, receipts and the UI. Licences were checked so the closed product can use them: AGPL libraries such as MuPDF and Ghostscript were excluded on purpose."
+  },
+  {
+   "id": "0.1-5",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 5,
+   "level": "Senior",
+   "q": "What is the biggest weakness of the \"never stored\" promise?",
+   "a": "It depends on the single-machine, RAM-only design. To scale out to many worker machines, files must travel between machines or through shared storage, and then \"never stored\" becomes \"stored encrypted for a few minutes\". The plan says to label that tier honestly. Also, when Cloudflare proxies traffic, Cloudflare sees file bytes in transit. The project's own docs say this ([docs/deploy/21-honest-limits.md](../../ImageConverter-claude-image-pdf-conversion-research-ifg6fu/docs/deploy/21-honest-limits.md))."
+  },
+  {
+   "id": "0.1-6",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 6,
+   "level": "Senior",
+   "q": "What does a signed receipt prove, and what does it not prove?",
+   "a": "It proves that the server's key signed a statement saying \"a file with SHA-256 X came in, Y went out, inputs were wiped at time T\", and the hash chain proves no earlier receipt was altered or removed later. It does **not** prove the server really deleted the file: a dishonest operator could sign a false statement. It is evidence of the operator's claim, made tamper-evident. Real assurance also needs open-source code, reproducible builds and audits."
+  },
+  {
+   "id": "0.1-7",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 7,
+   "level": "Architect",
+   "q": "Why is PostgreSQL also the job queue?",
+   "a": "Enqueueing happens in the same transaction as creating the job row, so a job can never be \"in the table but not in the queue\" or the reverse. It removes a whole service to run, secure and monitor. Throughput needs are tiny (a job takes seconds, not microseconds). `FOR UPDATE SKIP LOCKED` gives safe multi-worker claiming, and `LISTEN/NOTIFY` gives instant wake-ups. If load grew by orders of magnitude, a dedicated queue would be reconsidered."
+  },
+  {
+   "id": "0.1-8",
+   "module": "0.1",
+   "moduleTitle": "What ImageFixIt is, and the cast of characters",
+   "path": "phase-0-big-picture/0.1-what-imagefixit-is.md",
+   "n": 8,
+   "level": "Architect",
+   "q": "Name the design principles of this system.",
+   "a": "Minimise data collection (Local Mode first); isolate untrusted input in one sandboxed process (least privilege); keep data in RAM for minutes (minimise retention); make claims verifiable (receipts, tests, a public stats page); and keep the system simple enough for one person to run (PostgreSQL as the queue, one VM, native services)."
+  },
+  {
+   "id": "0.2-1",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What is a byte, and how many values can it hold?",
+   "a": "Eight bits; 256 values, 0 to 255, written in hex as `00` to `FF`."
+  },
+  {
+   "id": "0.2-2",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "How do you know what type a file really is?",
+   "a": "Read its magic bytes, the fixed signature at the start (JPEG `FF D8 FF`, PNG `89 50 4E 47`, PDF `%PDF-`). The extension and the HTTP Content-Type are claims made by the sender and can be wrong or malicious."
+  },
+  {
+   "id": "0.2-3",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 3,
+   "level": "Junior",
+   "q": "What is the difference between lossless and lossy compression?",
+   "a": "Lossless gives back exactly the original data (PNG). Lossy discards detail the eye is unlikely to notice, to be much smaller (JPEG), and cannot be reversed. Lossy formats expose a quality setting."
+  },
+  {
+   "id": "0.2-4",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "What is a decompression bomb and how does this project stop it?",
+   "a": "A small file whose header declares huge dimensions, so decoding allocates gigabytes. The project reads only the header, computes width × height as a 64-bit number, and rejects it against `Limits` (50 MP and 20,000 px per side on the free tier) before decoding pixels. The sandbox's memory and time limits are a second layer."
+  },
+  {
+   "id": "0.2-5",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 5,
+   "level": "Mid",
+   "q": "A portal wants \"3.5 × 4.5 cm at 300 DPI\". What do you produce?",
+   "a": "413 × 531 pixels (cm ÷ 2.54 × DPI, rounded), with the resolution tag set to 300 DPI. DPI is metadata; the pixel count is what matters."
+  },
+  {
+   "id": "0.2-6",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 6,
+   "level": "Mid",
+   "q": "Why strip metadata, and what must you do first?",
+   "a": "EXIF can reveal GPS location, device and time; that is a privacy leak. Before removing the ICC profile, convert pixels to sRGB, or colours shift. Keep fields you need on purpose, such as the resolution tag."
+  },
+  {
+   "id": "0.2-7",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 7,
+   "level": "Senior",
+   "q": "Why should a conversion service never return the user's original bytes?",
+   "a": "Re-encoding from decoded pixels (or a rebuilt PDF object tree) removes hidden payloads, polyglot tricks and metadata. Returning the original bytes means you are serving content you have not verified, possibly something a browser will interpret as HTML or script."
+  },
+  {
+   "id": "0.2-8",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 8,
+   "level": "Senior",
+   "q": "Why is a PDF more dangerous to process than a JPEG?",
+   "a": "A PDF is a graph of objects that can contain scripts, actions that launch programs or submit data, embedded files, complex fonts and many compression filters. The parser must follow references (which can loop) and handle many sub-formats. The attack surface is far larger. That is why the project sanitises active content and renders with PDFium built without its JavaScript engine."
+  },
+  {
+   "id": "0.2-9",
+   "module": "0.2",
+   "moduleTitle": "Bytes, files, images and PDFs from zero",
+   "path": "phase-0-big-picture/0.2-bytes-images-pdfs.md",
+   "n": 9,
+   "level": "Architect",
+   "q": "Is binary search on JPEG quality guaranteed to find the best quality under a size limit?",
+   "a": "It always returns a quality whose output fits, but it is only guaranteed to be the best if size is strictly monotonic in quality. JPEG is nearly monotonic, with small non-monotonic steps from quantisation rounding. For this product, \"fits, and within a step or two of the best\" is acceptable, and it costs about 7 encodes instead of 100. If it mattered, you could check a few neighbours of the result."
+  },
+  {
+   "id": "0.3-1",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What happens when a user converts a photo in Local Mode?",
+   "a": "The page decides locally (file ≤ 50 MB and Local Mode on), hands the file to a Web Worker, which decodes it with `createImageBitmap` (applying EXIF rotation), draws it onto an OffscreenCanvas at the target size, encodes with binary search on quality to meet the size target, patches the DPI bytes, and returns a Blob. No network request is made; a Playwright test enforces that."
+  },
+  {
+   "id": "0.3-2",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "Why does the API return a job id first instead of taking the file in one request?",
+   "a": "It separates \"may you do this?\" (validate the op, identify the caller, check quotas, create a row) from \"here is the data\". Bad requests are rejected before any bytes are uploaded, and the job has an id and a token for status checks and downloads."
+  },
+  {
+   "id": "0.3-3",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 3,
+   "level": "Mid",
+   "q": "How does the worker daemon find out about new jobs?",
+   "a": "A trigger on `jobs` calls `pg_notify('jobs', id)` when a row becomes `queued`. The daemon `LISTEN`s and blocks in `await_notification` with a 2-second timeout. It wakes on the notification, or on the timeout as a fallback, then claims with `FOR UPDATE SKIP LOCKED`."
+  },
+  {
+   "id": "0.3-4",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "Why does the daemon start a new process for every job?",
+   "a": "Isolation and cleanup. A crash, memory leak or exploit in a decoder dies with that process. The OS frees all its memory on exit, which is also the most reliable way to drop decoded user pixels. Each process can be given its own namespaces and limits. The cost (milliseconds) is tiny next to a conversion that takes seconds."
+  },
+  {
+   "id": "0.3-5",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 5,
+   "level": "Mid",
+   "q": "What does `run_process` protect against with `poll()`?",
+   "a": "A pipe deadlock: if the parent blocks writing a large stdin while the child blocks writing to a full stdout or stderr pipe, both wait forever. `poll` lets the parent write and read whichever side is ready."
+  },
+  {
+   "id": "0.3-6",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 6,
+   "level": "Senior",
+   "q": "How are crashes and timeouts reported to the user?",
+   "a": "The worker always prints a JSON result on success or on handled failure. If stdout is not valid JSON, the daemon infers what happened from the exit status: SIGKILL or exit 137 → `sandbox_timeout`, anything else → `worker_crashed`. It records `failed` with that code, still writes a receipt, and the client's polling sees `failed` with a stable error code."
+  },
+  {
+   "id": "0.3-7",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 7,
+   "level": "Senior",
+   "q": "Is processing exactly-once?",
+   "a": "No, at-least-once. If the daemon dies between the worker finishing and `finish()`, `reap` re-queues the job after 10 minutes (up to 3 attempts). Operations are deterministic and write to fixed output names, so re-running is safe."
+  },
+  {
+   "id": "0.3-8",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 8,
+   "level": "Senior",
+   "q": "Walk me through the receipt.",
+   "a": "After wiping the inputs, the daemon builds a payload (job id, op, ok, input and output SHA-256s and sizes, wipe time, worker id, public key), serialises it canonically with sorted keys, signs it with Ed25519, and inserts it under an advisory lock with `entry_hash = sha256(prev_hash, payload, signature)`. Anyone can verify the signature with the published key, and the chain makes deleting or altering an old receipt detectable."
+  },
+  {
+   "id": "0.3-9",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 9,
+   "level": "Architect",
+   "q": "What would you change to handle 100× the traffic?",
+   "a": "Several daemons per machine and then several machines. That is easy for claiming (`SKIP LOCKED`), but the RAM job folder is local, so the API and the worker must share a machine, or files must move through encrypted object storage with a short lifetime, which changes the privacy claim. I would also replace polling with push, move uploads to resumable `tus`, add per-job cgroups and seccomp, keep Local Mode as the default (it costs the server nothing), and watch queue depth and median latency on the stats page. Module 7.4 goes deeper."
+  },
+  {
+   "id": "0.3-10",
+   "module": "0.3",
+   "moduleTitle": "The end-to-end journey of one photo (the most important module)",
+   "path": "phase-0-big-picture/0.3-end-to-end-journey.md",
+   "n": 10,
+   "level": "Architect",
+   "q": "Find a weakness in this flow.",
+   "a": "Cancelled queued jobs are never wiped: `cancel` sets status `cancelled`, but `sweep` only expires `awaiting_upload`, `queued`, `done` and `failed`, so the uploaded file stays in RAM until reboot, contradicting the API's \"wipes within 5 seconds\". Fix: include cancelled jobs in the sweep, and add a test that checks the folder is gone, not just the status. A smaller one: download tokens are compared with `==` rather than in constant time. The risk is low over a network, but it is worth fixing to be consistent with the webhook code, which uses `sodium_memcmp`."
+  },
+  {
+   "id": "0.4-1",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What is the difference between `libconvert` and `convert-worker`?",
+   "a": "`libconvert` is the static library containing all image and PDF logic. `convert-worker` is a tiny executable that reads one JSON job from stdin, calls `libconvert`'s `run_job_json`, prints the result and exits. It exists so the daemon can run that logic in a separate, sandboxed process."
+  },
+  {
+   "id": "0.4-2",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "Where are the database tables defined?",
+   "a": "In numbered SQL migrations under `deploy/db/migrations/`, applied in order by `scripts/db-migrate.sh`. The plan named the tool dbmate, but the script is plain `psql`: it keeps a `schema_migrations` table, skips versions already recorded, and runs each new file in a single transaction (`-1`) together with the insert that records it. So a migration is either fully applied and recorded, or not at all."
+  },
+  {
+   "id": "0.4-3",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 3,
+   "level": "Mid",
+   "q": "Why is the engine a library with no network or database code?",
+   "a": "Separation of concerns. It can be unit-tested with plain bytes, reused by the CLI, worker and tests, shipped as an SDK, and run in a sandbox that has no network. Dependencies point inward: programs depend on the library, never the reverse."
+  },
+  {
+   "id": "0.4-4",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "How do the API and the worker agree on which operations exist?",
+   "a": "Both use the same `table()` in `libconvert/src/jobs.cpp`: the API validates `op` against `known_ops()`, which lists that table's keys, and the worker dispatches from it. One source of truth, so they cannot drift."
+  },
+  {
+   "id": "0.4-5",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 5,
+   "level": "Senior",
+   "q": "The plan says the API never links the image libraries. Is that true?",
+   "a": "No. The API links `convert::convert` for `known_ops()` and presets, and `jobs.cpp` references every handler, so libvips, QPDF, PDFium and the rest are linked in. It never calls them on user data, so the runtime behaviour matches the plan, but the build does not enforce it. I would split `libconvert` into a core (op names, presets data, errors, file helpers) and engines, and link only the core into the API and daemon, so any future decoder call there fails to link."
+  },
+  {
+   "id": "0.4-6",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 6,
+   "level": "Senior",
+   "q": "Walk me through adding a new operation.",
+   "a": "Implement it in the engine with `Result<T>`, add a handler and one table entry in `jobs.cpp`, and add unit and contract tests. The API allows it automatically and the worker and daemon need no change. Then optionally a CLI subcommand, a web page (and Local Mode version if possible), and the OpenAPI entry."
+  },
+  {
+   "id": "0.4-7",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 7,
+   "level": "Architect",
+   "q": "Monorepo or many repos for this project, and why?",
+   "a": "Monorepo. The pieces change together (an op touches engine, contract, tests and UI), there is one developer, data such as presets is shared, and atomic commits keep them consistent. The costs are mixed toolchains and heavier CI. Those would matter with several teams and independent release cycles, which this project does not have."
+  },
+  {
+   "id": "0.4-8",
+   "module": "0.4",
+   "moduleTitle": "The repository map: every folder and why it exists",
+   "path": "phase-0-big-picture/0.4-repository-map.md",
+   "n": 8,
+   "level": "Architect",
+   "q": "Why static linking for `libconvert`?",
+   "a": "Each program becomes self-contained regarding our own code, so there is no mismatch between a program and the version of our library it loads. The third-party libraries stay shared, which matters for LGPL compliance (libvips is LGPL: if binaries are distributed, users must be able to relink) and for patching system libraries. The trade-off: changing `libconvert` means rebuilding every program, which is cheap here."
+  },
+  {
+   "id": "1.1-1",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What is the difference between a header and a source file?",
+   "a": "A header (`.hpp`) holds declarations: promises that functions and types exist. A source file (`.cpp`) holds definitions: the actual code. Other files include the header so they can call the code without seeing it. In ImageFixIt, `jobs.hpp` declares `run_job_json` and `jobs.cpp` defines it. `convert-worker/main.cpp` includes only the header."
+  },
+  {
+   "id": "1.1-2",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "Walk me through what happens when you build a C++ program.",
+   "a": "The preprocessor handles `#include` and macros and produces one translation unit per `.cpp`. The compiler turns each one into an object file with machine code and a symbol table. The linker joins the object files and libraries into an executable, filling in addresses. When you run it, the dynamic loader attaches the shared libraries and then `main` runs."
+  },
+  {
+   "id": "1.1-3",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 3,
+   "level": "Mid",
+   "q": "Static vs shared library: which does ImageFixIt use, and why?",
+   "a": "Both. Our own code, `libconvert` and `ifx_common`, is static, so each program is one self-contained file and there is no version of our own `.so` to keep in step on the server. System libraries (libvips, QPDF, OpenSSL, libpqxx, libsodium) are shared Ubuntu packages, so security fixes arrive through `apt upgrade` and libvips' LGPL licence stays simple. PDFium is shared because it is only distributed as a prebuilt `.so`, pinned to build 8076."
+  },
+  {
+   "id": "1.1-4",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "\"undefined reference\" vs \"error while loading shared libraries\": what is the difference?",
+   "a": "The first is the linker at build time: something was declared but no object file or library defines it. Either a library is missing from the link line, or the header and the library disagree. The second happens at run time: the program was built fine, but the loader cannot find a `.so` in the RPATH, `LD_LIBRARY_PATH`, `ld.so.cache` or the default folders. In this project the second happened with `libpdfium.so` until install plus `ldconfig` was part of the deploy steps."
+  },
+  {
+   "id": "1.1-5",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 5,
+   "level": "Mid",
+   "q": "What is name mangling, and why does it matter?",
+   "a": "C++ allows overloads, so the compiler encodes the namespace, name and parameter types into each symbol, for example `_Z3addii` for `add(int, int)`. The linker matches these strings exactly. So if a header and a library disagree about even one parameter, the names differ and the link fails. That is how the libpqxx mismatch showed up."
+  },
+  {
+   "id": "1.1-6",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 6,
+   "level": "Senior",
+   "q": "Tell me about a hard build problem you solved.",
+   "a": "(The libpqxx story.) Ubuntu 24.04 ships libpqxx 7.8 built as C++17. We compile as C++23. libpqxx's headers check `__cpp_lib_source_location`, and when it is defined they declare exception constructors with an extra `std::source_location` parameter. The library doesn't have those, so the daemon failed to link with an undefined reference to `argument_error(..., std::source_location)`. I wrapped the include in `ifx/pqxx.hpp`: include `<version>`, `#undef` the macro, then include pqxx. The headers then describe the library that actually exists. I documented the rule \"include only through this header\". Its limits: it is technically outside the standard, it is tied to that libpqxx build, and the one-door rule needs a CI check. The long-term fix is building every C++ dependency with one toolchain."
+  },
+  {
+   "id": "1.1-7",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 7,
+   "level": "Senior",
+   "q": "What is an ABI, and how can it break without a link error?",
+   "a": "It is the binary contract: symbol names, type sizes and layouts, vtable order, calling convention, and standard-library type layouts. A name change gives a link error, the lucky case. A layout change, for example a field added to a struct in a new library version, links fine but makes old code read the wrong offsets, so you get corruption or crashes at run time. Defences: C APIs at boundaries, pimpl (as `convert::Image` does), one toolchain for all C++ dependencies, and process boundaries with text protocols."
+  },
+  {
+   "id": "1.1-8",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 8,
+   "level": "Senior",
+   "q": "The sandbox binds `/usr`, `/lib`, `/lib64` and `/etc/ld.so.cache`. Why each?",
+   "a": "Because `convert-worker` is dynamically linked. The kernel first starts the dynamic loader, which lives in `/lib64` on x86-64 and in `/lib` on arm64. That is why `/lib64` is a try-bind: arm64 has no such folder. The loader then finds the `.so` files under `/usr/lib` and `/lib`, using `/etc/ld.so.cache` as its index; that is how it finds `/usr/local/lib/libpdfium.so`. Everything is read-only, and the environment is cleared, so the worker cannot change where code is loaded from."
+  },
+  {
+   "id": "1.1-9",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 9,
+   "level": "Architect",
+   "q": "Would you make `convert-worker` fully static to shrink the sandbox?",
+   "a": "It is tempting: no loader, no `/usr` bind, a smaller view of the filesystem. But glibc does not support static linking well (DNS and locale features rely on loading at run time), PDFium is shipped only as a `.so`, and libvips is LGPL, which is easier to satisfy with shared linking. Security patches would also require a rebuild instead of `apt upgrade`. I would keep shared system libraries, bind them read-only as today, and reduce risk with seccomp and a minimal bind list. A static build would be worth considering only with a musl-based toolchain where we build every dependency ourselves."
+  },
+  {
+   "id": "1.1-10",
+   "module": "1.1",
+   "moduleTitle": "How C++ becomes a running program: compiler, linker, headers, static and shared libraries",
+   "path": "phase-1-foundations/1.1-from-source-to-running-program.md",
+   "n": 10,
+   "level": "Architect",
+   "q": "The API links the whole engine. Does that matter, and what would you change?",
+   "a": "It matters for attack surface and memory, not correctness. Linking `libconvert.a` pulls in `jobs.o` for `known_ops()`, and its table references every codec, so libvips, QPDF and PDFium are loaded into the internet-facing process even though it never decodes user files. I would confirm with `ldd` on the server, then split a dependency-free \"catalogue\" library (op names, presets) for the API, so only the sandboxed worker loads codecs. That also makes the plan's \"never links codecs\" claim true."
+  }
+ ]
+}
