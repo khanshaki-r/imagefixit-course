@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T13:08:08.129Z",
+ "generated": "2026-12-10T13:34:27.060Z",
  "questions": [
   {
    "id": "0.1-1",
@@ -450,6 +450,106 @@
    "level": "Architect",
    "q": "The API links the whole engine. Does that matter, and what would you change?",
    "a": "It matters for attack surface and memory, not correctness. Linking `libconvert.a` pulls in `jobs.o` for `known_ops()`, and its table references every codec, so libvips, QPDF and PDFium are loaded into the internet-facing process even though it never decodes user files. I would confirm with `ldd` on the server, then split a dependency-free \"catalogue\" library (op names, presets) for the API, so only the sandboxed worker loads codecs. That also makes the plan's \"never links codecs\" claim true."
+  },
+  {
+   "id": "1.2-1",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 1,
+   "level": "Junior",
+   "q": "What is CMake, and why not just write the g++ commands in a script?",
+   "a": "CMake describes what to build, as targets and their dependencies, and generates the exact build commands for a tool such as Ninja. A script would have to list every flag for every file, would rebuild everything every time, and would break when a library moves. In ImageFixIt, CMake finds about a dozen outside libraries, downloads PDFium, builds 2 libraries and 5 programs in three flavours, runs the tests and installs everything on the server, all from the same files."
+  },
+  {
+   "id": "1.2-2",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 2,
+   "level": "Junior",
+   "q": "What are the configure, build and test steps?",
+   "a": "Configure (`cmake --preset dev`) runs the CMake files once: it finds the compiler and libraries and writes build files into `build/dev`. Build (`cmake --build --preset dev`) runs Ninja, which compiles and links only what changed. Test (`ctest --preset dev`) runs every registered test. In this project the presets in `CMakePresets.json` hold the settings, so the commands stay short."
+  },
+  {
+   "id": "1.2-3",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 3,
+   "level": "Mid",
+   "q": "Explain PUBLIC, PRIVATE and INTERFACE with an example from your project.",
+   "a": "They say who needs a requirement. PRIVATE: only this target, for example QPDF, Tesseract and PDFium in `libconvert`, because only its `.cpp` files use them. PUBLIC: this target and everyone who uses it, for example `libconvert`'s include folder and `cxx_std_23`, because the public headers need them. INTERFACE: only the users. One subtlety: because `libconvert` is static, its PRIVATE libraries still end up on the programs' link lines; PRIVATE only hides their include folders and flags. And I would make libvips PRIVATE: the pimpl keeps it out of every public header, and only the tests include it directly."
+  },
+  {
+   "id": "1.2-4",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 4,
+   "level": "Mid",
+   "q": "How does the project find its dependencies?",
+   "a": "Four ways. `find_package` for libraries with a CMake package or a built-in finder (nlohmann_json, OpenSSL, Catch2). `pkg_check_modules(... IMPORTED_TARGET)` for Linux libraries that only ship pkg-config files (libvips, QPDF, Tesseract, libsodium, libpqxx). `find_library` and `find_path` by hand for Drogon, because Ubuntu's Drogon CMake package demands MySQL, SQLite and hiredis packages we don't use. And a pinned prebuilt download for PDFium, which no distribution packages. Each one ends up as a target, so the rest of the build treats them all the same way."
+  },
+  {
+   "id": "1.2-5",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 5,
+   "level": "Mid",
+   "q": "What is an imported target, and what does GLOBAL do?",
+   "a": "An imported target represents something CMake did not build, such as `libpdfium.so`: you set `IMPORTED_LOCATION` to the file and `INTERFACE_INCLUDE_DIRECTORIES` to its headers, and from then on you link it like any target. Imported targets are normally visible only in the directory that created them and its children. GLOBAL makes them visible everywhere. We need it for QPDF because the tests directory is added by the root file, so it is a sibling of `libconvert`, not a child."
+  },
+  {
+   "id": "1.2-6",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 6,
+   "level": "Senior",
+   "q": "Your library is static. What must you do to let other projects use it through `find_package`?",
+   "a": "Install the library and headers, export the targets with `install(EXPORT)`, and write a config file. The important part: a static library cannot carry its dependencies, so the exported target refers to `PkgConfig::VIPS`, `PkgConfig::QPDF`, `pdfium` and others that don't exist in the consumer's project. Our `convertConfig.cmake.in` recreates each of them with `find_dependency`, `pkg_check_modules` and an imported `pdfium` target before including the targets file. The include folder uses `BUILD_INTERFACE` and `INSTALL_INTERFACE` because its location differs before and after install. We test this end to end: the `sdk` test installs to a temporary prefix and builds `examples/cpp` with `find_package(convert)`."
+  },
+  {
+   "id": "1.2-7",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 7,
+   "level": "Senior",
+   "q": "How do your integration tests behave on a machine without a database?",
+   "a": "They're shell scripts registered with `add_test`. Each script checks its environment first (database reachable, bubblewrap usable, node_modules present) and exits with 77 if it is missing. `SKIP_RETURN_CODE 77` makes `ctest` report \"skipped\" instead of \"failed\". So a laptop run is honest, neither red nor falsely green, and CI with a database runs everything. Each one also has `TIMEOUT 300` so a hang can't block the suite."
+  },
+  {
+   "id": "1.2-8",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 8,
+   "level": "Senior",
+   "q": "Review `cmake/pdfium.cmake`. What would you change?",
+   "a": "The good parts: it pins a version, downloads into the build directory, picks the architecture, supports offline builds, and fails with a helpful message. The gap: it doesn't verify what it downloaded. There is no `EXPECTED_HASH`, a pinned tag is a name rather than fixed bytes, and before CMake 3.31 `file(DOWNLOAD)` doesn't verify TLS unless told to, while Ubuntu 24.04 has 3.28. Since PDFium parses hostile PDFs inside our worker, a substituted library is serious. I'd add a SHA-256 per architecture and `TLS_VERIFY ON`, and version the hashes with the version number."
+  },
+  {
+   "id": "1.2-9",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 9,
+   "level": "Architect",
+   "q": "System packages, prebuilt downloads, FetchContent or vcpkg: how would you manage dependencies for this product?",
+   "a": "The decoders are the attack surface, so I want both pinning and fast patching. System packages give quick patches but Ubuntu decides the versions, and we already hit an ABI mismatch with libpqxx and a broken Drogon package. FetchContent pins and builds with our flags but makes builds long and leaves every CVE to us. vcpkg with a pinned baseline and binary caching gives one compiler, one set of flags and recorded versions; the project's plan already points there. Until then I'd keep apt for system libraries, pin and hash PDFium, and treat `THIRD_PARTY_NOTICES.md` as the bill of materials, checked by a weekly CVE scan."
+  },
+  {
+   "id": "1.2-10",
+   "module": "1.2",
+   "moduleTitle": "CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium",
+   "path": "phase-1-foundations/1.2-cmake-in-this-project.md",
+   "n": 10,
+   "level": "Architect",
+   "q": "How would you make this build reproducible for CI?",
+   "a": "Build in a pinned container image (the repo's `Dockerfile.dev` is the start; pin the image digest and apt package versions). Hash every download. Use the presets in CI exactly as developers do. Record the compiler version and `compile_commands.json` as build artefacts. Cache `_deps` and use ccache for speed. Then two builds of the same commit should produce the same binaries, which you can check by comparing hashes."
   }
  ]
 }

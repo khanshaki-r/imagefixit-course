@@ -56,3 +56,12 @@ Severity: **High** breaks a core promise · **Medium** a weakness or a design ga
 - **Fix (cheap):** a CI check that fails on any `#include <pqxx/` outside `ifx/pqxx.hpp`, plus a line in the upgrade runbook: "re-check `ifx/pqxx.hpp` when the Ubuntu release changes".
 - **Fix (real):** build C++ dependencies with the project's own toolchain and `-std=c++23` (the planned vcpkg build), or use libpq's C API, which has no C++ ABI.
 - **Taught in:** module 1.1.
+
+## 7. The PDFium download is not verified (Medium, supply chain)
+
+- **Where:** `file(DOWNLOAD …)` in [cmake/pdfium.cmake:28](../ImageConverter-claude-image-pdf-conversion-research-ifg6fu/cmake/pdfium.cmake#L28).
+- **What happens:** the build downloads `libpdfium.so` from a GitHub release at configure time with no `EXPECTED_HASH`. The pinned tag (`chromium/8076`) pins a name, not the bytes; a release asset can be replaced. Before CMake 3.31, `file(DOWNLOAD)` also does not verify the server's TLS certificate unless `TLS_VERIFY ON` (or `CMAKE_TLS_VERIFY`) is set, and Ubuntu 24.04, the build platform, ships CMake 3.28.
+- **Why it matters:** PDFium is the code that renders hostile PDFs inside `convert-worker`. A substituted library would run in every PDF job. The sandbox limits the damage; it does not make it acceptable.
+- **Fix:** add `EXPECTED_HASH SHA256=<hash>` (one per architecture, x64 and arm64) and `TLS_VERIFY ON`; keep the hashes next to `IMAGEFIXIT_PDFIUM_VERSION` so a version bump without new hashes fails.
+- **Test:** change one character of the expected hash and confirm configure stops with a hash mismatch.
+- **Taught in:** module 1.2.

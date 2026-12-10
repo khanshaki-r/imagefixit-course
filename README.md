@@ -53,7 +53,7 @@ Status: ✅ written · ⬜ next.
 | # | Module | Status |
 |---|---|---|
 | 1.1 | [How C++ becomes a running program: compiler, linker, headers, static and shared libraries](phase-1-foundations/1.1-from-source-to-running-program.md) | ✅ |
-| 1.2 | CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium | ⬜ |
+| 1.2 | [CMake in this project: targets, presets, PUBLIC vs PRIVATE, fetching PDFium](phase-1-foundations/1.2-cmake-in-this-project.md) | ✅ |
 | 1.3 | Linux basics for this project: processes, files, stdin/stdout, exit codes, signals | ⬜ |
 | 1.4 | Memory from zero: stack, heap, ownership, RAII, leaks, use-after-free | ⬜ |
 | 1.5 | Modern C++ used here: `std::expected`, `optional`, `span`, `shared_ptr`, pimpl, lambdas, `call_once` | ⬜ |

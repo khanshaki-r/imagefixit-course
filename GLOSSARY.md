@@ -28,6 +28,8 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **bubblewrap (bwrap)** — A Linux tool that starts a program in new namespaces with a restricted view of files, no network and no privileges. The sandbox. [0.1]
 
+**Build directory** — The folder where CMake puts every generated file (`build/dev`, `build/release`). Delete it any time to start clean; the sources stay untouched. [1.2]
+
 **Byte** — 8 bits; a number from 0 to 255; two hex digits. [0.2]
 
 **Caddy** — The web server in front of everything: HTTPS certificates, serving the web app, forwarding `/v1/*` to the API. [0.3]
@@ -36,11 +38,21 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Canvas / OffscreenCanvas** — A browser drawing surface held in memory. Local Mode resizes and encodes with it. [0.3]
 
-**Colour space** — The agreement that says what colour a set of numbers means. sRGB for screens, CMYK for print. [0.2]
+**Catch2** — The C++ unit-test library the project uses. One test program (`convert_tests`) holds many `TEST_CASE`s. [1.2]
+
+**CMake cache (`CMakeCache.txt`)** — The file in the build directory that remembers every setting and every library found at configure time. Change a value with `-D`; editing the default in CMakeLists.txt does not change a cached value. [1.2]
 
 **CMake** — The tool that describes how to build the C++ code (targets, libraries, flags). [0.4]
 
+**Colour space** — The agreement that says what colour a set of numbers means. sRGB for screens, CMYK for print. [0.2]
+
+**`compile_commands.json`** — A file CMake writes listing the exact compile command for every source file. Editors and clang-tidy read it; you can read it to see what CMake decided. [1.2]
+
 **Compiler** — The program that translates one source file into machine code (an object file). The project uses GCC (`g++`) with `-std=c++23`. [1.1]
+
+**Configure / build / test** — The three CMake steps: configure (`cmake --preset dev`: find, download, write build files), build (`cmake --build`: compile and link what changed), test (`ctest`). [1.2]
+
+**`ctest`** — CMake's test runner. Runs every test registered with `add_test` or `catch_discover_tests`; exit code 77 is reported as "skipped" when `SKIP_RETURN_CODE 77` is set. [1.2]
 
 **Daemon** — A program that runs in the background for a long time, waiting for work. [0.1]
 
@@ -56,17 +68,25 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Ed25519** — A modern digital signature algorithm. A secret key signs; anyone with the public key can verify. Used for receipts. [0.1]
 
-**EXIF** — Metadata inside photos: camera, time, orientation, and often GPS location. [0.2]
-
 **ELF** — Linux's executable file format. It starts with the magic bytes `7F 45 4C 46`. Windows uses PE files, starting `4D 5A` ("MZ"). [1.1]
+
+**EXIF** — Metadata inside photos: camera, time, orientation, and often GPS location. [0.2]
 
 **Exit code** — A small number a program returns when it ends. 0 = success. `convert-worker` uses 0 ok, 1 operation failed, 2 invalid job. [0.3]
 
 **Feature-test macro** — A macro the standard library defines to announce a feature, such as `__cpp_lib_source_location`. Libraries check them to decide what to declare. [1.1]
 
+**`find_package`** — The CMake command that finds a library through its CMake package file or a built-in finder and gives you a ready-made target such as `OpenSSL::Crypto`. [1.2]
+
 **`FOR UPDATE SKIP LOCKED`** — A PostgreSQL clause: lock the rows I select, and skip rows someone else has locked. It turns a table into a safe multi-worker queue. [0.3]
 
 **`fork` / `exec`** — `fork` copies the running process; `exec` replaces the copy with another program. How one program starts another on Linux. [0.3]
+
+**Generator (CMake)** — The build tool CMake writes instructions for. This project uses Ninja. [1.2]
+
+**Generator expression** — A CMake value written `$<...>` that is decided late, when the context is known, for example `$<BUILD_INTERFACE:...>` vs `$<INSTALL_INTERFACE:...>`. [1.2]
+
+**`GLOBAL` (imported target)** — Makes an imported target visible in every directory of the project, not only where it was created. Needed for `PkgConfig::QPDF`, which the sibling tests folder uses. [1.2]
 
 **Hash (SHA-256)** — A fixed-size fingerprint of any data. Change one bit and the fingerprint changes completely. [0.1]
 
@@ -84,19 +104,23 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Idempotent** — Doing it twice has the same effect as doing it once. [0.3]
 
+**Imported target** — A CMake target for something CMake did not build, such as the downloaded `libpdfium.so`: it points at the file and carries its include folders. [1.2]
+
 **`#include`** — A preprocessor instruction: paste the whole named file here. [1.1]
 
 **Incremental update (PDF)** — Changing a PDF by appending objects at the end, leaving the original bytes untouched. [0.2]
+
+**Install / export (CMake)** — `cmake --install` copies programs, libraries and headers to a prefix such as `/usr/local`; `install(EXPORT)` plus a config file lets other projects write `find_package(convert)`. [1.2]
 
 **Job** — One requested operation (like `image.fit`) with its parameters, inputs, status and result. [0.3]
 
 **JSON** — A text format for structured data: `{"key": "value", "list": [1, 2]}`. [0.3]
 
+**`LD_LIBRARY_PATH` / `LD_PRELOAD`** — Environment variables that change where the loader looks, or force a library to load first. Powerful and dangerous, so the sandbox clears the environment and sets them itself. [1.1]
+
 **`ldconfig` / `/etc/ld.so.cache`** — `ldconfig` builds an index of where shared libraries are; the loader reads that index. Run it after installing a new `.so` such as `libpdfium.so`. [1.1]
 
 **`ldd`** — A command that lists the shared libraries a program needs and where each will be found, or `not found`. [1.1]
-
-**`LD_LIBRARY_PATH` / `LD_PRELOAD`** — Environment variables that change where the loader looks, or force a library to load first. Powerful and dangerous, so the sandbox clears the environment and sets them itself. [1.1]
 
 **Library** — Code that other code uses; it cannot run alone. [0.4]
 
@@ -130,19 +154,23 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **NEEDED** — The list inside an executable naming the shared libraries the loader must attach. Written by the linker. [1.1]
 
+**Ninja** — A small, fast build runner. CMake writes `build.ninja`; Ninja runs the compile and link commands in parallel and only for what changed. [1.2]
+
 **`nm`** — A command that lists the symbols in an object file or library: `T` = defined here, `U` = needed from elsewhere. [1.1]
 
 **Object file (`.o`)** — The compiler's output for one source file: machine code plus a symbol table, with holes for anything defined elsewhere. [1.1]
 
 **ODR (One Definition Rule)** — In one program, every class and inline function must have exactly one definition, the same in every file. Breaking it is often not reported by the compiler. [1.1]
 
+**pimpl ("pointer to implementation")** — A class that holds only a pointer to a hidden struct, so its fields can change without breaking callers. `convert::Image` uses it. [1.1; in depth 1.5]
+
 **Pixel** — One coloured dot in an image grid. [0.2]
+
+**pkg-config** — An older, simple tool that answers "which compiler and linker flags does library X need?" from a `.pc` file. `pkg_check_modules(... IMPORTED_TARGET)` turns its answer into a CMake target. [1.2]
 
 **Point (PDF)** — 1/72 of an inch. A4 = 595 × 842 points. [0.2]
 
 **Polling** — Asking again and again ("is it done?") at intervals. The browser polls every 800 ms. [0.3]
-
-**pimpl ("pointer to implementation")** — A class that holds only a pointer to a hidden struct, so its fields can change without breaking callers. `convert::Image` uses it. [1.1; in depth 1.5]
 
 **Polyglot file** — A file that is valid as two formats at once; used to trick programs. [0.2]
 
@@ -150,15 +178,19 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Preprocessor** — Step 1 of a build: handles `#include`, `#define`, `#ifdef`, and produces a translation unit. [1.1]
 
-**`prlimit`** — A Linux command that sets resource limits (memory, CPU seconds, file size, processes) on the program it starts. [0.3]
+**Preset (CMake)** — A named set of configure, build and test settings in `CMakePresets.json`: here `dev`, `asan` and `release`. [1.2]
 
 **Privilege separation** — Splitting a system so the part that handles dangerous input has the fewest powers. [0.1]
 
+**`prlimit`** — A Linux command that sets resource limits (memory, CPU seconds, file size, processes) on the program it starts. [0.3]
+
 **Receipt** — A signed, hash-chained statement: a job's input and output fingerprints and when the inputs were wiped. [0.1]
 
-**RPATH** — A folder written inside an executable where the loader looks for shared libraries first. Build-tree binaries use one for `libpdfium.so`; CMake removes it at install. [1.1]
+**Reproducible build** — The same source gives the same binary on any machine, at any time. Needs pinned tools, pinned dependency versions and verified downloads. [1.2]
 
 **`Result<T>`** — The project's return type: either a value `T` or an `Error`. Built on C++23 `std::expected`. [0.4]
+
+**RPATH** — A folder written inside an executable where the loader looks for shared libraries first. Build-tree binaries use one for `libpdfium.so`; CMake removes it at install. [1.1]
 
 **Sandbox** — A restricted environment where a program can do very little harm. [0.1]
 
@@ -172,9 +204,13 @@ Every technical word in the course, in plain language. The module where it is fi
 
 **Stream (PDF)** — A block of binary data inside a PDF object: page drawing commands, an image, a font. [0.2]
 
+**Supply-chain attack** — Tampering with something you download or depend on (a library, a package, a build tool) instead of attacking your code directly. Defended by pinning versions and checking hashes. [1.2]
+
 **Sweeper** — The daemon's periodic task that expires old jobs and deletes their folders. [0.3]
 
 **Symbol** — A name the linker works with: a function or global variable, in its mangled form. [1.1]
+
+**Target (CMake)** — One thing CMake builds or knows about: a library or a program. Requirements are attached to targets and flow along `target_link_libraries`. [1.2]
 
 **tmpfs** — A filesystem that lives in RAM. Nothing is written to disk; a reboot empties it. [0.1]
 
@@ -183,5 +219,7 @@ Every technical word in the course, in plain language. The module where it is fi
 **Trigger (SQL)** — Code the database runs automatically when a row changes. Here it sends `NOTIFY` when a job becomes `queued`. [0.3]
 
 **Undefined reference** — The linker's error: something was declared (promised) but no object file or library defines it, or its mangled name differs. [1.1]
+
+**Usage requirements (PUBLIC / PRIVATE / INTERFACE)** — What a target needs and what its users also need. PRIVATE: only me. PUBLIC: me and my users. INTERFACE: only my users. A static library's PRIVATE libraries still reach the final link. [1.2]
 
 **Web Worker** — A background thread in the browser, so heavy work does not freeze the page. [0.1]

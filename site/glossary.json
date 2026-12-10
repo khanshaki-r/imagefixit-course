@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10T13:08:08.129Z",
+ "generated": "2026-12-10T13:34:27.060Z",
  "terms": [
   {
    "term": "ABI (Application Binary Interface)",
@@ -67,6 +67,11 @@
    "tag": "0.1"
   },
   {
+   "term": "Build directory",
+   "def": "The folder where CMake puts every generated file (`build/dev`, `build/release`). Delete it any time to start clean; the sources stay untouched.",
+   "tag": "1.2"
+  },
+  {
    "term": "Byte",
    "def": "8 bits; a number from 0 to 255; two hex digits.",
    "tag": "0.2"
@@ -87,9 +92,14 @@
    "tag": "0.3"
   },
   {
-   "term": "Colour space",
-   "def": "The agreement that says what colour a set of numbers means. sRGB for screens, CMYK for print.",
-   "tag": "0.2"
+   "term": "Catch2",
+   "def": "The C++ unit-test library the project uses. One test program (`convert_tests`) holds many `TEST_CASE`s.",
+   "tag": "1.2"
+  },
+  {
+   "term": "CMake cache (`CMakeCache.txt`)",
+   "def": "The file in the build directory that remembers every setting and every library found at configure time. Change a value with `-D`; editing the default in CMakeLists.txt does not change a cached value.",
+   "tag": "1.2"
   },
   {
    "term": "CMake",
@@ -97,9 +107,29 @@
    "tag": "0.4"
   },
   {
+   "term": "Colour space",
+   "def": "The agreement that says what colour a set of numbers means. sRGB for screens, CMYK for print.",
+   "tag": "0.2"
+  },
+  {
+   "term": "`compile_commands.json`",
+   "def": "A file CMake writes listing the exact compile command for every source file. Editors and clang-tidy read it; you can read it to see what CMake decided.",
+   "tag": "1.2"
+  },
+  {
    "term": "Compiler",
    "def": "The program that translates one source file into machine code (an object file). The project uses GCC (`g++`) with `-std=c++23`.",
    "tag": "1.1"
+  },
+  {
+   "term": "Configure / build / test",
+   "def": "The three CMake steps: configure (`cmake --preset dev`: find, download, write build files), build (`cmake --build`: compile and link what changed), test (`ctest`).",
+   "tag": "1.2"
+  },
+  {
+   "term": "`ctest`",
+   "def": "CMake's test runner. Runs every test registered with `add_test` or `catch_discover_tests`; exit code 77 is reported as \"skipped\" when `SKIP_RETURN_CODE 77` is set.",
+   "tag": "1.2"
   },
   {
    "term": "Daemon",
@@ -137,14 +167,14 @@
    "tag": "0.1"
   },
   {
-   "term": "EXIF",
-   "def": "Metadata inside photos: camera, time, orientation, and often GPS location.",
-   "tag": "0.2"
-  },
-  {
    "term": "ELF",
    "def": "Linux's executable file format. It starts with the magic bytes `7F 45 4C 46`. Windows uses PE files, starting `4D 5A` (\"MZ\").",
    "tag": "1.1"
+  },
+  {
+   "term": "EXIF",
+   "def": "Metadata inside photos: camera, time, orientation, and often GPS location.",
+   "tag": "0.2"
   },
   {
    "term": "Exit code",
@@ -157,6 +187,11 @@
    "tag": "1.1"
   },
   {
+   "term": "`find_package`",
+   "def": "The CMake command that finds a library through its CMake package file or a built-in finder and gives you a ready-made target such as `OpenSSL::Crypto`.",
+   "tag": "1.2"
+  },
+  {
    "term": "`FOR UPDATE SKIP LOCKED`",
    "def": "A PostgreSQL clause: lock the rows I select, and skip rows someone else has locked. It turns a table into a safe multi-worker queue.",
    "tag": "0.3"
@@ -165,6 +200,21 @@
    "term": "`fork` / `exec`",
    "def": "`fork` copies the running process; `exec` replaces the copy with another program. How one program starts another on Linux.",
    "tag": "0.3"
+  },
+  {
+   "term": "Generator (CMake)",
+   "def": "The build tool CMake writes instructions for. This project uses Ninja.",
+   "tag": "1.2"
+  },
+  {
+   "term": "Generator expression",
+   "def": "A CMake value written `$<...>` that is decided late, when the context is known, for example `$<BUILD_INTERFACE:...>` vs `$<INSTALL_INTERFACE:...>`.",
+   "tag": "1.2"
+  },
+  {
+   "term": "`GLOBAL` (imported target)",
+   "def": "Makes an imported target visible in every directory of the project, not only where it was created. Needed for `PkgConfig::QPDF`, which the sibling tests folder uses.",
+   "tag": "1.2"
   },
   {
    "term": "Hash (SHA-256)",
@@ -207,6 +257,11 @@
    "tag": "0.3"
   },
   {
+   "term": "Imported target",
+   "def": "A CMake target for something CMake did not build, such as the downloaded `libpdfium.so`: it points at the file and carries its include folders.",
+   "tag": "1.2"
+  },
+  {
    "term": "`#include`",
    "def": "A preprocessor instruction: paste the whole named file here.",
    "tag": "1.1"
@@ -215,6 +270,11 @@
    "term": "Incremental update (PDF)",
    "def": "Changing a PDF by appending objects at the end, leaving the original bytes untouched.",
    "tag": "0.2"
+  },
+  {
+   "term": "Install / export (CMake)",
+   "def": "`cmake --install` copies programs, libraries and headers to a prefix such as `/usr/local`; `install(EXPORT)` plus a config file lets other projects write `find_package(convert)`.",
+   "tag": "1.2"
   },
   {
    "term": "Job",
@@ -227,6 +287,11 @@
    "tag": "0.3"
   },
   {
+   "term": "`LD_LIBRARY_PATH` / `LD_PRELOAD`",
+   "def": "Environment variables that change where the loader looks, or force a library to load first. Powerful and dangerous, so the sandbox clears the environment and sets them itself.",
+   "tag": "1.1"
+  },
+  {
    "term": "`ldconfig` / `/etc/ld.so.cache`",
    "def": "`ldconfig` builds an index of where shared libraries are; the loader reads that index. Run it after installing a new `.so` such as `libpdfium.so`.",
    "tag": "1.1"
@@ -234,11 +299,6 @@
   {
    "term": "`ldd`",
    "def": "A command that lists the shared libraries a program needs and where each will be found, or `not found`.",
-   "tag": "1.1"
-  },
-  {
-   "term": "`LD_LIBRARY_PATH` / `LD_PRELOAD`",
-   "def": "Environment variables that change where the loader looks, or force a library to load first. Powerful and dangerous, so the sandbox clears the environment and sets them itself.",
    "tag": "1.1"
   },
   {
@@ -322,6 +382,11 @@
    "tag": "1.1"
   },
   {
+   "term": "Ninja",
+   "def": "A small, fast build runner. CMake writes `build.ninja`; Ninja runs the compile and link commands in parallel and only for what changed.",
+   "tag": "1.2"
+  },
+  {
    "term": "`nm`",
    "def": "A command that lists the symbols in an object file or library: `T` = defined here, `U` = needed from elsewhere.",
    "tag": "1.1"
@@ -337,9 +402,19 @@
    "tag": "1.1"
   },
   {
+   "term": "pimpl (\"pointer to implementation\")",
+   "def": "A class that holds only a pointer to a hidden struct, so its fields can change without breaking callers. `convert::Image` uses it.",
+   "tag": "1.1; in depth 1.5"
+  },
+  {
    "term": "Pixel",
    "def": "One coloured dot in an image grid.",
    "tag": "0.2"
+  },
+  {
+   "term": "pkg-config",
+   "def": "An older, simple tool that answers \"which compiler and linker flags does library X need?\" from a `.pc` file. `pkg_check_modules(... IMPORTED_TARGET)` turns its answer into a CMake target.",
+   "tag": "1.2"
   },
   {
    "term": "Point (PDF)",
@@ -350,11 +425,6 @@
    "term": "Polling",
    "def": "Asking again and again (\"is it done?\") at intervals. The browser polls every 800 ms.",
    "tag": "0.3"
-  },
-  {
-   "term": "pimpl (\"pointer to implementation\")",
-   "def": "A class that holds only a pointer to a hidden struct, so its fields can change without breaking callers. `convert::Image` uses it.",
-   "tag": "1.1; in depth 1.5"
   },
   {
    "term": "Polyglot file",
@@ -372,9 +442,9 @@
    "tag": "1.1"
   },
   {
-   "term": "`prlimit`",
-   "def": "A Linux command that sets resource limits (memory, CPU seconds, file size, processes) on the program it starts.",
-   "tag": "0.3"
+   "term": "Preset (CMake)",
+   "def": "A named set of configure, build and test settings in `CMakePresets.json`: here `dev`, `asan` and `release`.",
+   "tag": "1.2"
   },
   {
    "term": "Privilege separation",
@@ -382,19 +452,29 @@
    "tag": "0.1"
   },
   {
+   "term": "`prlimit`",
+   "def": "A Linux command that sets resource limits (memory, CPU seconds, file size, processes) on the program it starts.",
+   "tag": "0.3"
+  },
+  {
    "term": "Receipt",
    "def": "A signed, hash-chained statement: a job's input and output fingerprints and when the inputs were wiped.",
    "tag": "0.1"
   },
   {
-   "term": "RPATH",
-   "def": "A folder written inside an executable where the loader looks for shared libraries first. Build-tree binaries use one for `libpdfium.so`; CMake removes it at install.",
-   "tag": "1.1"
+   "term": "Reproducible build",
+   "def": "The same source gives the same binary on any machine, at any time. Needs pinned tools, pinned dependency versions and verified downloads.",
+   "tag": "1.2"
   },
   {
    "term": "`Result<T>`",
    "def": "The project's return type: either a value `T` or an `Error`. Built on C++23 `std::expected`.",
    "tag": "0.4"
+  },
+  {
+   "term": "RPATH",
+   "def": "A folder written inside an executable where the loader looks for shared libraries first. Build-tree binaries use one for `libpdfium.so`; CMake removes it at install.",
+   "tag": "1.1"
   },
   {
    "term": "Sandbox",
@@ -427,6 +507,11 @@
    "tag": "0.2"
   },
   {
+   "term": "Supply-chain attack",
+   "def": "Tampering with something you download or depend on (a library, a package, a build tool) instead of attacking your code directly. Defended by pinning versions and checking hashes.",
+   "tag": "1.2"
+  },
+  {
    "term": "Sweeper",
    "def": "The daemon's periodic task that expires old jobs and deletes their folders.",
    "tag": "0.3"
@@ -435,6 +520,11 @@
    "term": "Symbol",
    "def": "A name the linker works with: a function or global variable, in its mangled form.",
    "tag": "1.1"
+  },
+  {
+   "term": "Target (CMake)",
+   "def": "One thing CMake builds or knows about: a library or a program. Requirements are attached to targets and flow along `target_link_libraries`.",
+   "tag": "1.2"
   },
   {
    "term": "tmpfs",
@@ -455,6 +545,11 @@
    "term": "Undefined reference",
    "def": "The linker's error: something was declared (promised) but no object file or library defines it, or its mangled name differs.",
    "tag": "1.1"
+  },
+  {
+   "term": "Usage requirements (PUBLIC / PRIVATE / INTERFACE)",
+   "def": "What a target needs and what its users also need. PRIVATE: only me. PUBLIC: me and my users. INTERFACE: only my users. A static library's PRIVATE libraries still reach the final link.",
+   "tag": "1.2"
   },
   {
    "term": "Web Worker",
